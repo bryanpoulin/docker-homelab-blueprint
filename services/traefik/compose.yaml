@@ -1,0 +1,65 @@
+services:
+  traefik:
+    image: traefik:v3.8.2
+    container_name: traefik
+    restart: unless-stopped
+
+    security_opt:
+      - no-new-privileges:true
+
+    command:
+      - "--log.level=INFO"
+
+      # Local Docker services are discovered through labels.
+      - "--providers.docker=true"
+      - "--providers.docker.endpoint=unix:///var/run/docker.sock"
+      - "--providers.docker.exposedbydefault=false"
+      - "--providers.docker.network=proxy"
+
+      # Remote-host routes and shared middleware live in this folder.
+      - "--providers.file.directory=/etc/traefik/dynamic"
+      - "--providers.file.watch=true"
+
+      # Redirect plain HTTP to HTTPS.
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.web.http.redirections.entrypoint.to=websecure"
+      - "--entrypoints.web.http.redirections.entrypoint.scheme=https"
+      - "--entrypoints.web.http.redirections.entrypoint.permanent=true"
+      - "--entrypoints.websecure.address=:443"
+
+      # Let's Encrypt using Cloudflare DNS-01 validation.
+      - "--certificatesresolvers.cloudflare.acme.email=${ACME_EMAIL:?Set ACME_EMAIL in this Arcane project}"
+      - "--certificatesresolvers.cloudflare.acme.storage=/letsencrypt/acme.json"
+      - "--certificatesresolvers.cloudflare.acme.dnschallenge=true"
+      - "--certificatesresolvers.cloudflare.acme.dnschallenge.provider=cloudflare"
+
+    environment:
+      CF_DNS_API_TOKEN_FILE: /run/secrets/cloudflare-dns-api-token
+
+    ports:
+      - "80:80"
+      - "443:443"
+
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./dynamic:/etc/traefik/dynamic:ro,z
+      - traefik_letsencrypt:/letsencrypt
+      - /var/lib/infisical-agent/secrets/traefik/CF_DNS_API_TOKEN:/run/secrets/cloudflare-dns-api-token:ro,z
+
+    networks:
+      - proxy
+
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+networks:
+  proxy:
+    name: proxy
+    driver: bridge
+
+volumes:
+  traefik_letsencrypt:
+    name: traefik_letsencrypt

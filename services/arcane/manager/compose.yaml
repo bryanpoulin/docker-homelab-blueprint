@@ -1,0 +1,43 @@
+services:
+  arcane:
+    image: ghcr.io/getarcaneapp/manager:v3.3.0
+    container_name: arcane
+    restart: unless-stopped
+    cgroup: host
+
+    ports:
+      - "${ARCANE_BIND_ADDRESS:?Set ARCANE_BIND_ADDRESS to this host's LAN IPv4 address}:3552:3552"
+
+    environment:
+      ARCANE_APP_URL: "http://${ARCANE_BIND_ADDRESS:?Set ARCANE_BIND_ADDRESS to this host's LAN IPv4 address}:3552"
+      ARCANE_ENCRYPTION_KEY_FILE: /run/secrets/arcane-encryption-key
+      ARCANE_PROJECTS_DIRECTORY: /opt/docker
+
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - arcane_data:/app/data
+      - /opt/docker:/opt/docker:z
+      - /var/lib/infisical-agent/secrets/arcane/ARCANE_ENCRYPTION_KEY:/run/secrets/arcane-encryption-key:ro
+
+    # Kept from the validated host baseline for Docker socket and SELinux operation.
+    # This disables SELinux container labeling for this container; keep the host
+    # firewall enabled and do not expose the Manager outside the trusted LAN.
+    security_opt:
+      - label:disable
+
+    healthcheck:
+      test: ["CMD", "./arcane", "health", "--timeout", "2s"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  arcane_data:
+    name: arcane_data
