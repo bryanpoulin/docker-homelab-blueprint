@@ -1,37 +1,48 @@
 # Docker Homelab Blueprint
 
-A practical, reusable starting point for building and running a Docker homelab.
+A practical, reusable setup for running Docker services at home.
 
-The goal is to help homelab enthusiasts at different experience levels build a setup they understand and can maintain. This project focuses on working configurations, clear instructions, and sensible defaults—not a pile of theory or unnecessary infrastructure.
+This project is for homelab enthusiasts at every experience level. It provides working configurations and clear instructions you can follow, understand, and adapt.
 
-## What this blueprint is built around
+## What it uses
 
-- Rocky Linux
-- Docker Engine and Docker Compose
-- Arcane for managing Docker hosts and projects
-- Infisical for secrets
-- Traefik for optional reverse-proxy and HTTPS access
+- **Rocky Linux 10** for the host operating system.
+- **Docker Engine and Docker Compose** to run services.
+- **Arcane** to manage Docker hosts and Compose projects.
+- **Infisical** to keep secrets out of Git and deliver them to the right host.
+- **Traefik (optional)** to route web traffic and handle HTTPS.
 
-You can start with one host and expand to multiple independent Docker hosts. Each host runs its own Docker Engine and Compose projects.
+You can start with one host. Add more independent Docker hosts later if you need them. Every host keeps its own Docker Engine, storage, and Docker networks.
+
+## How it fits together
+
+Arcane Manager runs on your main host and manages its local Docker Engine. When you add another host, an Arcane Agent on that host connects outbound to the Manager. Infisical Agent runs on each host that needs secrets and writes those secrets to protected files.
+
+Traefik is optional. It routes to local services using Docker labels and to services on other hosts using their LAN address and published port. Arcane Manager stays available on your LAN and is not exposed through Traefik.
+
+Cloudflare DDNS is not part of this project. Traefik can use Cloudflare DNS for Let's Encrypt DNS-01 certificate checks; your public DNS records must be maintained separately.
+
+## Start here
+
+1. [Getting started](docs/getting-started.md) — prepare a host and start Arcane.
+2. [Configuration and secrets](docs/configuration.md) — use Arcane project settings and Infisical.
+3. [Networking](docs/networking.md) — understand one-host and multi-host access, plus optional Traefik.
+4. [Maintenance and recovery](docs/maintenance.md) — update and back up the setup.
 
 ## Project layout
 
-- `docs/` — practical setup, configuration, networking, maintenance, and recovery guides.
-- `services/` — independently deployable service configurations and instructions.
+- `docs/` — practical setup, configuration, networking, and maintenance guides.
+- `services/arcane/` — Arcane Manager and remote Agent Compose files.
+- `services/infisical-agent/` — systemd service for the host-based Infisical Agent.
+- `services/traefik/` — optional reverse-proxy Compose file and dynamic configuration folder.
 
-## Design principles
+## Project principles
 
 - Keep the setup understandable and maintainable.
 - Prefer built-in features over extra scripts and configuration layers.
-- Keep secrets out of Git and deliver them securely at runtime.
+- Keep secrets out of Git.
 - Make optional services optional.
-- Explain each step in plain language and show working examples.
-- Review changes before they are merged into the public project.
+- Show the commands and settings people actually need.
+- Review changes through pull requests before they become part of the project.
 
-## Project status
-
-This repository is being prepared. Configurations and instructions will be added after they have been reviewed and validated. Do not treat the repository as a ready-to-deploy system yet.
-
-## License
-
-A license will be added before the project is published as a reusable blueprint.
+The repository is being built and reviewed. Configurations will be added after they have been checked; do not treat it as a ready-to-deploy system until the setup guide says otherwise.

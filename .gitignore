@@ -1,0 +1,39 @@
+# Local environment files (never commit populated .env files)
+.env
+.env.*
+
+# Infisical credentials and rendered secrets
+secrets/
+**/secrets/
+client-id
+client-secret
+access-token
+*.token
+*.secret
+*initial-admin-password*
+arcane-agent-token
+
+# Private keys, certificates, and ACME state
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+acme.json
+**/acme.json
+
+# Local backups and runtime data
+backups/
+**/backups/
+data/
+logs/
+
+# Operating system and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
